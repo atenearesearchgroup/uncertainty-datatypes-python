@@ -22,14 +22,14 @@ class infix:
         return self.function(value1, value2)
     
 # Operator functions
-AND = infix(lambda l, r: l.AND(r) if isinstance(l, (ubool, sbool)) else r.AND(l))
-OR = infix(lambda l, r: l.OR(r) if isinstance(l, (ubool, sbool)) else r.OR(l))
-XOR = infix(lambda l, r: l.XOR(r) if isinstance(l, (ubool, sbool)) else r.XOR(l))
-IMPLIES = infix(lambda l, r: l.IMPLIES(r) if isinstance(l, (ubool, sbool)) else r.IMPLIES(l))
-EQUIVALENT = infix(lambda l, r: l.EQUIVALENT(r) if isinstance(l, (ubool, sbool)) else r.EQUIVALENT(l))
-EQUALS = infix(lambda l, r: l.EQUALS(r) if isinstance(l, (ubool, sbool)) else r.EQUALS(l))
-DISTINCT = infix(lambda l, r: l.DISTINCT(r) if isinstance(l, (ubool, sbool)) else r.DISTINCT(l))
-NOT = lambda x: x.NOT()
+AND = infix(lambda l, r: l.AND(r) if isinstance(l, (ubool, sbool)) else (r.AND(l) if isinstance(r, (ubool, sbool)) else ubool(l).AND(r)))
+OR = infix(lambda l, r: l.OR(r) if isinstance(l, (ubool, sbool)) else (r.OR(l) if isinstance(r, (ubool, sbool)) else ubool(l).OR(r)))
+XOR = infix(lambda l, r: l.XOR(r) if isinstance(l, (ubool, sbool)) else (r.XOR(l) if isinstance(r, (ubool, sbool)) else ubool(l).XOR(r)))
+IMPLIES = infix(lambda l, r: l.IMPLIES(r) if isinstance(l, (ubool, sbool)) else (sbool(l).IMPLIES(r) if isinstance(r, sbool) else ubool(l).IMPLIES(r)))
+EQUIVALENT = infix(lambda l, r: l.EQUIVALENT(r) if isinstance(l, (ubool, sbool)) else (r.EQUIVALENT(l) if isinstance(r, (ubool, sbool)) else ubool(l).EQUIVALENT(r)))
+EQUALS = infix(lambda l, r: l.EQUALS(r) if isinstance(l, (ubool, sbool)) else (r.EQUALS(l) if isinstance(r, (ubool, sbool)) else ubool(l).EQUALS(ubool(r))))
+DISTINCT = infix(lambda l, r: l.DISTINCT(r) if isinstance(l, (ubool, sbool)) else (r.DISTINCT(l) if isinstance(r, (ubool, sbool)) else ubool(l).DISTINCT(ubool(r))))
+NOT = lambda x: x.NOT() if isinstance(x, (ubool, sbool)) else ubool(x).NOT()
 
 add = infix(lambda l, r: l + r)
 concat = infix(lambda l, r: l + r)
@@ -50,7 +50,7 @@ ne = infix(lambda l, r: l != r)
 
 # Data Functions
 def is_utype(obj) -> bool:
-    return isinstance(obj, (uint, ufloat, ubool, ustr, uenum))
+    return isinstance(obj, (uint, ufloat, ubool, sbool, ustr, uenum))
 
 def is_ubool(obj) -> bool:
     return isinstance(obj, ubool)
@@ -70,7 +70,7 @@ def __call_func(obj: uint|ufloat, funcname: str):
         func = getattr(obj, funcname)
         return func()
     
-    raise NotImplemented
+    raise NotImplementedError
 
 def __check_obj(obj):
     if not is_unumber(obj):
@@ -85,7 +85,7 @@ def abs(obj: uint|ufloat) -> uint|ufloat:
     if is_unumber(obj):
         return __call_func(obj, abs.__name__)
     else:
-        obj.__abs__()
+        return obj.__abs__()
 
 # sqrt
 def sqrt(obj: uint|ufloat) -> uint|ufloat:
@@ -100,15 +100,22 @@ def inverse(obj: uint|ufloat) -> uint|ufloat:
 def __search(rs: Iterable, eval):
     if len(rs) == 0:
         raise ValueError('expected at least 1 argument, got 0')
+    if len(rs) == 1 and isinstance(rs[0], Iterable) and not isinstance(rs[0], (str, bytes, ustr, uenum)):
+        rs = list(rs[0])
+        if len(rs) == 0:
+            raise ValueError('arg is an empty sequence')
     if len(rs) == 1:
-        return rs[0]
+        return rs[0].copy() if is_utype(rs[0]) else rs[0]
     
-    ev = eval(rs[0], rs[1]); rev = eval(rs[1], rs[0])
+    u0 = rs[0] if is_utype(rs[0]) else ufloat(rs[0])
+    u1 = rs[1] if is_utype(rs[1]) else ufloat(rs[1])
+    ev = eval(u0, u1); rev = eval(u1, u0)
     best = rs[0] if ev.uncertainty > rev.uncertainty else rs[1]
     for i in range(2, len(rs)):
         r = rs[i]
+        ub = best if is_utype(best) else ufloat(best)
         ur = r if is_utype(r) else ufloat(r)
-        ev = eval(best, ur); rev = eval(ur, best)
+        ev = eval(ub, ur); rev = eval(ur, ub)
         if ev.uncertainty < rev.uncertainty:
             best = r
     

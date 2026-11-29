@@ -108,6 +108,26 @@ class uboolTest(unittest.TestCase):
         distincts(self.t, self.f, True)
         distincts(self.f, self.t, True)
 
+    def test_regressions(self):
+        ''' regressions: copy ctor, static certainty, confidence setter, IMPLIES non-commutative '''
+        t(ubool(self.x), ubool(0.7))
+        self.assertEqual(self.x.getCertainty(), ubool.getCertainty())
+        u = ubool(0.5)
+        u.confidence = 0.8
+        self.assertEqual(u.confidence, 0.8)
+        with self.assertRaises(ValueError):
+            u.confidence = 1.5
+        # True => 0.3 is 0.3, whereas 0.3 => True is 1.0
+        t(True |IMPLIES| ubool(0.3), ubool(0.3))
+        t(False |IMPLIES| ubool(0.3), ubool(1.0))
+        # x => x is always True (1.0), even for False
+        f = ubool(0.0)
+        t(f.IMPLIES(f), ubool(1.0))
+        # EQUIVALENT2 with native bool, and native bool operators in utypes
+        t(ubool(0.7).EQUIVALENT2(True), ubool(0.7))
+        t(NOT(True), ubool(0.0))
+        t(True |AND| False, ubool(0.0))
+
 
 if __name__ == '__main__':
     unittest.main()

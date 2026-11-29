@@ -2,10 +2,8 @@ from __future__ import annotations
 
 import math
 
-from uncertainty.utypes import ubool
-from uncertainty.utypes import Result
-
-import math
+from uncertainty.ubool import ubool
+from uncertainty.result import Result
 
 class uint:
     
@@ -13,12 +11,12 @@ class uint:
     # x: int 
     # u: float 
 
-    def __init__(self, x: int|str|tuple = 0, u: int|float|str = 0.0) -> uint:
+    def __init__(self, x: int|str|tuple|uint|ufloat = 0, u: int|float|str = 0.0) -> None:
         if isinstance(x, tuple) and len(x) == 2:
             x, u = x
         elif isinstance(x, (uint, ufloat)):
             u = x.uncertainty
-            x = x.value
+            x = int(x.value)
 
         if not isinstance(x, (int, str)):
             raise ValueError('Invalid parameter: x is not int or int as string')
@@ -38,11 +36,11 @@ class uint:
 
     ''' Type Operations '''
 
-    def add(self, r: int|uint|float|ufloat, covariance: float = 0.0) -> uint:
+    def add(self, r: int|uint|float|ufloat, covariance: float = 0.0) -> uint|ufloat:
         if isinstance(r, float):
-            return self.toufloat() + ufloat(r)
+            return self.toufloat().add(ufloat(r), covariance)
         elif isinstance(r, ufloat):
-            return self.toufloat() + r
+            return self.toufloat().add(r, covariance)
         elif isinstance(r, int):
             r = uint(r)
             
@@ -59,11 +57,11 @@ class uint:
 
         return left + self
     
-    def sub(self, r: int|uint, covariance: float = 0.0) -> uint|ufloat:
+    def sub(self, r: int|uint|float|ufloat, covariance: float = 0.0) -> uint|ufloat:
         if isinstance(r, float):
-            return self.toufloat() - ufloat(r)
+            return self.toufloat().sub(ufloat(r), covariance)
         elif isinstance(r, ufloat):
-            return self.toufloat() - r
+            return self.toufloat().sub(r, covariance)
         elif isinstance(r, int):
             r = uint(r)
 
@@ -83,11 +81,11 @@ class uint:
             
         return left - self
 
-    def mul(self, r: int|uint, covariance: float = 0.0) -> uint:
+    def mul(self, r: int|uint|float|ufloat, covariance: float = 0.0) -> uint|ufloat:
         if isinstance(r, float):
-            return self.toufloat() * ufloat(r)
+            return self.toufloat().mul(ufloat(r), covariance)
         elif isinstance(r, ufloat):
-            return self.toufloat() * r
+            return self.toufloat().mul(r, covariance)
         elif isinstance(r, int):
             r = uint(r)
 
@@ -110,7 +108,7 @@ class uint:
 
     ''' self operation returns a ufloat '''
     def __div(self, r: ufloat, covariance:float = 0.0) -> ufloat:
-        if r == self:    		# pathological cases x/x
+        if id(r) == id(self):    		# pathological cases x/x
             return 1, 0.0
         elif r.uncertainty == 0.0:  		# r is a scalar
             return self._x / r.value, self._u / r.value 		# 'self' may be a scalar, too
@@ -126,7 +124,7 @@ class uint:
         return a, math.sqrt(c + d - e)
     
     def div(self, r: uint|ufloat|int|float, covariance: float = 0.0) -> ufloat:
-        return self.toufloat() / (ufloat(r) if isinstance(r, (int,float)) else r.toufloat())
+        return self.toufloat().div(ufloat(r) if isinstance(r, (int, float)) else r.toufloat(), covariance)
 
     def __truediv__(self, r) -> uint:
         return self.div(r, 0.0)
@@ -159,18 +157,16 @@ class uint:
             
         return left // self
 
-    def mod(self, r: int|uint, covariance: float = 0.0) -> uint|ufloat:
+    def mod(self, r: int|uint|float|ufloat, covariance: float = 0.0) -> uint|ufloat:
+        if isinstance(r, (float, ufloat)):
+            return self.toufloat().mod(r, covariance)
         if isinstance(r, int):
             r = uint(r)
     
         if id(r) == id(self):  		# pathological cases x/x
             return uint(0, 0.0)
         
-        if isinstance(r, (float, ufloat)):
-            return self.toufloat() % r
-        elif isinstance(r, int):  		# r is a scalar
-            return uint(self._x % r, self._u / r) 		# 'self' may be a scalar, too
-        elif r.uncertainty == 0.0:  		# r is a scalar
+        if r.uncertainty == 0.0:  		# r is a scalar
             return uint(self._x % r.value, self._u / r.value) 		# 'self' may be a scalar, too
         elif self._u == 0.0: 		# 'self is a scalar, r is not
             return uint(self._x % r.value, r.uncertainty / (r.value**2))
@@ -184,11 +180,15 @@ class uint:
         
         return uint(math.floor(a), math.sqrt(c + d - e))
         
-    def __mod__(self, r: uint|int):
-        if isinstance(r, int):
-            return self.mod(uint(r))
-        
+    def __mod__(self, r: uint|int|float|ufloat):
         return self.mod(r)
+
+    def __rmod__(self, left):
+        if isinstance(left, int):
+            left = uint(left)
+        elif isinstance(left, float):
+            left = ufloat(left)
+        return left % self
 
     ''' Rest of the type operations '''
     def abs(self) -> uint:
@@ -218,14 +218,14 @@ class uint:
     def inverse(self) -> uint:
         return uint(1, 0.0).div(self, 0.0)
         
-    def equals(self, r: uint) -> ubool:
+    def equals(self, r: uint|int) -> bool:
         if isinstance(r, int):
             r = uint(r)
 
         if not isinstance(r, uint):
             return False
 
-        return self.toufloat() == r.toufloat()
+        return self.toufloat().equals(r.toufloat())
     
     def distinct(self, r: uint) -> bool:
         return not self.equals(r)
@@ -234,11 +234,10 @@ class uint:
         Assume ufloat values (x,u) represent standard uncertainty values, i.e., they follow a Normal distribution
         of mean x and standard deviation / sigma = u
      '''
-    def uEquals(self, r: uint|ufloat) -> ubool:
+    def uEquals(self, r: uint|ufloat|int|float) -> ubool:
         if isinstance(r, (int, float)):
             r = ufloat(r)
-
-        if not isinstance(r, (uint, int, float)):
+        elif not isinstance(r, (uint, ufloat)):
             return ubool(0)
         
         return self.toufloat() == r.toufloat()
@@ -316,14 +315,13 @@ class uint:
         return self
     
     def tofloat(self) -> float: 
-        return self._x
+        return float(self._x)
     
     def toufloat(self) -> ufloat:
         return ufloat(self._x, self._u)
     
     ''' Other Methods '''
-    def __hash__(self) -> int:
-        return round(float(self._x))
+    __hash__ = None
 
     def copy(self) -> uint:
         return uint(self._x,self._u)
@@ -335,7 +333,7 @@ class ufloat:
     # u: float 
 
     ''' Initializer '''
-    def __init__(self, x: float|int|str|tuple = 0.0, u: float|int|str = 0.0) -> ufloat:
+    def __init__(self, x: float|int|str|tuple = 0.0, u: float|int|str = 0.0) -> None:
         if isinstance(x, tuple) and len(x) == 2:
             x, u = x
         elif isinstance(x, (uint, ufloat)):
@@ -453,6 +451,22 @@ class ufloat:
     def __rfloordiv__(self, left):
         return ufloat(left).__floordiv__(self)
 
+    def mod(self, r: uint|ufloat|int|float, covariance: float = 0.0) -> ufloat:
+        if isinstance(r, (int, float, uint)):
+            r = ufloat(r)
+        if not isinstance(r, ufloat):
+            raise RuntimeError('Invalid divisor')
+        if id(r) == id(self):
+            return ufloat(0.0, 0.0)
+        _, u = self.__div(r, covariance)
+        return ufloat(self._x % r.value, u)
+
+    def __mod__(self, r) -> ufloat:
+        return self.mod(r, 0.0)
+
+    def __rmod__(self, left) -> ufloat:
+        return ufloat(left).mod(self, 0.0)
+
     def abs(self) -> ufloat:
         return ufloat(abs(self._x), self._u)
     
@@ -466,6 +480,10 @@ class ufloat:
         return self.neg()
     
     def pow(self, s: float|int) -> ufloat:
+        if s == 0:
+            return ufloat(1.0, 0.0)
+        if self._x == 0.0 and self._u == 0.0 and s > 0:
+            return ufloat(0.0, 0.0)
         a = self._x**s
         c = s * self._u * (self._x**(s-1))
 
@@ -479,6 +497,8 @@ class ufloat:
             return ufloat(0.0, 0.0)
         elif self._x < 0.0:
             raise ValueError('math domain error: negative number')
+        elif self._x == 0.0:
+            raise ValueError('math domain error: derivative undefined at 0')
         
         x = math.sqrt(self._x)
         u = (self._u) / (2 * math.sqrt(self._x))
@@ -526,7 +546,7 @@ class ufloat:
              see http:#faculty.washington.edu/tamre/IsHumanHeightBimodal.pdf '''
         if id(self) == id(other): return True
         
-        if isinstance(other, float):
+        if isinstance(other, (int, float, uint)):
             other = ufloat(other)
         
         if not isinstance(other, ufloat):
@@ -574,8 +594,8 @@ class ufloat:
 
     ''' alternative implementation -- they both work equally well '''
     def CNDF2(self, z: float, mu: float = None, sigma: float = None) -> float:
-        if mu is None and sigma is None:
-            return self.CNDF((z - mu) / sigma)
+        if mu is not None and sigma is not None:
+            return self.CNDF2((z - mu) / sigma)
         
         if z < -8.0: return 0.0
         if z >  8.0: return 1.0
@@ -592,7 +612,7 @@ class ufloat:
     # returns pdf(x) = standard Gaussian pd
     def pdf(self, x: float, mu: float = None, sigma: float = None) -> float:
         if mu is None and sigma is None:
-            return math.exp(-x**2 / 2) / math.sqrt(2 * math.PI)
+            return math.exp(-x**2 / 2) / math.sqrt(2 * math.pi)
         else:
             return self.pdf((x - mu) / sigma) / sigma
          
@@ -679,11 +699,10 @@ class ufloat:
     
             return r.check(swap) 
         
-    def uEquals(self, other: uint|ufloat) -> ubool:
+    def uEquals(self, other: uint|ufloat|int|float) -> ubool:
         if isinstance(other, (int, float)):
             other = ufloat(other)
-
-        if not isinstance(other, ufloat):
+        elif not isinstance(other, (uint, ufloat)):
             return ubool(0)
 
         r = self.calculate(other.toufloat())
@@ -695,11 +714,7 @@ class ufloat:
     def __eq__(self, other) -> ubool:
         return self.eq(other)
 
-    def uDistinct(self, other: uint|ufloat) -> ubool:
-        if isinstance(other, float):
-            r = ufloat(other)
-        if isinstance(other, int):
-            r = uint(other)
+    def uDistinct(self, other: uint|ufloat|int|float) -> ubool:
         return ~self.uEquals(other)
     
     def ne(self, other) -> ubool:
@@ -719,7 +734,7 @@ class ufloat:
     
     def le(self, number: uint|ufloat) -> ubool:
         r = self.calculate(ufloat(number) if isinstance(number, (int, float)) else number.toufloat())
-        return ubool(r.lt + r.eq)
+        return ubool(min(1.0, max(0.0, r.lt + r.eq)))
 
     def __le__(self, number: uint|ufloat) -> ubool:
         return self.le(number)
@@ -733,7 +748,7 @@ class ufloat:
     
     def ge(self, number: uint|ufloat) -> ubool:
         r = self.calculate(ufloat(number) if isinstance(number, (int, float)) else number.toufloat())
-        return ubool(r.gt + r.eq)
+        return ubool(min(1.0, max(0.0, r.gt + r.eq)))
     
     def __ge__(self, number: uint|ufloat) -> ubool:
         return self.ge(number)
@@ -750,7 +765,7 @@ class ufloat:
         return uint(x, u)
     
     def tofloat(self) -> float: 
-        return self._x
+        return float(self._x)
     
     def toufloat(self) -> ufloat: 
         return self
@@ -761,8 +776,7 @@ class ufloat:
         return uint(x, u)
 
     ''' Other Methods '''
-    def __hash__(self):
-        return round(self._x)
+    __hash__ = None
     
     def copy(self) -> ufloat:
         return ufloat(self._x, self._u)

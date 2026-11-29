@@ -31,5 +31,26 @@ class uenumTest(unittest.TestCase):
         t(self.dr.literals, ["yellow", "blue"])
         t(self.er.literals, ["black", "white"])
 
+    def test_uEquals_uDistinct(self):
+        ''' uEquals and uDistinct '''
+        a = uenum({"red": 0.8, "green": 0.2})
+        b = uenum({"red": 0.8, "green": 0.2})
+        c = uenum({"red": 0.2, "green": 0.8})
+        d = uenum({"blue": 1.0})
+        t(a.uEquals(b), ubool(1.0))
+        t(a.uDistinct(b), ubool(0.0))
+        t(a != b, ubool(0.0))
+        t(a.uEquals(None), ubool(0.0))
+        t(a.uEquals("not an enum"), ubool(0.0))
+        self.assertAlmostEqual((a == c).confidence + (a != c).confidence, 1.0, places=5)
+        # Different key sets should not raise KeyError
+        self.assertIsInstance(a.uEquals(d), ubool)
+        # copy() and validation
+        self.assertTrue(a.equals(a.copy()))
+        with self.assertRaises(ValueError):
+            uenum({"a": 1.5})
+        with self.assertRaises(ValueError):
+            uenum("invalid")
+
 if __name__ == '__main__':
     unittest.main()

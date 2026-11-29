@@ -20,9 +20,7 @@ classifiers=[
     "Topic :: Software Development",
     "Topic :: Software Development :: Libraries"
 ]
-dependencies = [
-    "numpy>=1.25.0"
-]
+dependencies = []
 dynamic = ["version"]
 
 [tool.setuptools_scm]
@@ -31,3 +29,4 @@ dynamic = ["version"]
 "Homepage" = "https://atenea.lcc.uma.es"
 "Repository" = "https://github.com/atenearesearchgroup/uncertainty-datatypes-python"
 "Bug Tracker" = "https://github.com/atenearesearchgroup/uncertainty/issues"
+"Changelog" = "https://github.com/atenearesearchgroup/uncertainty-datatypes-python/blob/master/CHANGELOG.md"

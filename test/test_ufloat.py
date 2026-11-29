@@ -393,5 +393,34 @@ class ufloatTest(unittest.TestCase):
         ges(self.ufa, self.ufb, ubool(0.385))
         ges(self.ufa, self.ufc, ubool(0.001))
 
+    def test_regressions(self):
+        ''' regressions: pdf, CNDF2, mixed ufloat/uint eq, abs/min/max on native numbers '''
+        self.assertAlmostEqual(self.ufa.pdf(0.0), 0.39894228, places=5)
+        self.assertAlmostEqual(self.ufa.CNDF2(0.0), 0.5, places=5)
+        self.assertAlmostEqual(self.ufa.CNDF2(2.0, 2.0, 1.0), 0.5, places=5)
+        t(ufloat(2.0, 0.0) == uint(2, 0.0), ubool(1.0))
+        t(uint(2, 0.0) == ufloat(2.0, 0.0), ubool(1.0))
+        t(uint(2, 0.0) == 2, ubool(1.0))
+        self.assertEqual(abs(-5), 5)
+        self.assertEqual(min(3, 1, 2), 1)
+        self.assertEqual(max(3, 1, 2), 3)
+        self.assertEqual(min([3, 1, 2]), 1)
+        self.assertEqual(max([3, 1, 2]), 3)
+        # uint(ufloat), uint.equals returning bool, uint.tofloat returning float, mod with float
+        self.assertEqual(uint(ufloat(3.0, 0.5)).value, 3)
+        self.assertIs(type(uint(2, 0.0).equals(uint(2, 0.0))), bool)
+        self.assertIs(type(uint(2, 0.0).tofloat()), float)
+        self.assertTrue(ufloat(2.0, 0.0).equals(2))
+        self.assertIsInstance(uint(7, 0.5) % 2.5, ufloat)
+        # ufloat pow/sqrt edge cases at 0
+        t(ufloat(0.0, 0.0) ** 0, ufloat(1.0, 0.0))
+        t(ufloat(0.0, 0.0) ** 0.5, ufloat(0.0, 0.0))
+        with self.assertRaises(ValueError):
+            ufloat(0.0, 1.0).sqrt()
+        # All uncertainty datatypes are explicitly unhashable
+        for obj in [ubool(0.5), sbool(0.5, 0.3, 0.2, 0.5), uint(1, 0.1), ufloat(1.0, 0.1), ustr('a', 0.9), uenum({'a': 1.0})]:
+            with self.assertRaises(TypeError):
+                hash(obj)
+
 if __name__ == '__main__':
     unittest.main()

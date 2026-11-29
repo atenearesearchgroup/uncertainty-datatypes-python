@@ -8,30 +8,32 @@ class ubool:
     # c: float 
 
     '''	Initializer '''	       
-    def __init__(self, c: int|float|bool|str|ubool = 0.0) -> ubool:
+    def __init__(self, c: int|float|bool|str|ubool = 0.0) -> None:
         if isinstance(c, str):
             if 'True' == c.capitalize():
                 c = True
             elif 'False' == c.capitalize():
                 c = False
 
-        if isinstance(c, (int, float, str)):
+        if isinstance(c, bool):
+            self._c = 1.0 if c else 0.0
+        elif isinstance(c, (int, float, str)):
             c = float(c)
             if c < 0.0 or c > 1.0: 
                 raise ValueError('Invalid parameter: c < 0.0 or c > 1.0. c=' + str(c))
-            self._c = float(c)
-        elif isinstance(c, bool):
-            self._c = 1.0 if c else 0.0
+            self._c = c
         elif isinstance(c, ubool):
-            self._c = c.c
+            self._c = c._c
         else:
             raise ValueError('Invalid parameter c: not bool, ubool, str or number[0.0, 1.0]. C=' + str(c))
     
-    def getCertainty():
+    @staticmethod
+    def getCertainty() -> float:
         return ubool.CERTAINTY
     
-    def setCertainty(certainty: float|int):
-        if not isinstance(certainty, (int, float)):
+    @staticmethod
+    def setCertainty(certainty: float|int) -> None:
+        if not isinstance(certainty, (int, float)) or isinstance(certainty, bool):
             raise ValueError('Invalid parameter: certainty is not an integer or float [0.0, 1.0].')
         if certainty < 0.0 or certainty > 1.0:
             raise ValueError('Invalid parameter: certainty is an integer and c < 0 or c > 1. C=' + str(certainty))
@@ -39,18 +41,21 @@ class ubool:
         ubool.CERTAINTY = float(certainty)
 
     @property
-    def confidence(self):
+    def confidence(self) -> float:
         return self._c
 
     @property
-    def uncertainty(self):
+    def uncertainty(self) -> float:
         return self._c
 
     @confidence.setter
-    def confidence(self, c: int|float|str):
-        if not isinstance(c, (int, float, str)):
+    def confidence(self, c: int|float|str) -> None:
+        if not isinstance(c, (int, float, str)) or isinstance(c, bool):
             raise ValueError('Invalid parameter c: not a number[0.0, 1.0]. c=' + str(c))
-        self._c = float(c)
+        c_val = float(c)
+        if c_val < 0.0 or c_val > 1.0:
+            raise ValueError('Invalid parameter: c < 0.0 or c > 1.0. c=' + str(c_val))
+        self._c = c_val
     
     ''' Type Operations '''
     ''' Not (c) = (1-c)'''
@@ -65,7 +70,7 @@ class ubool:
             return ubool(self._c) # x and x
         
         if not isinstance(o, ubool):
-            from uncertainty.utypes import sbool
+            from uncertainty.sbool import sbool
             if isinstance(o, sbool):
                 return sbool(self).AND(o)
             else:
@@ -84,7 +89,7 @@ class ubool:
             return ubool(self._c) # x or x
         
         if not isinstance(o, ubool):
-            from uncertainty.utypes import sbool
+            from uncertainty.sbool import sbool
             if isinstance(o, sbool):
                 return sbool(self).OR(o)
             else:
@@ -102,10 +107,10 @@ class ubool:
     
     def IMPLIES(self, o: ubool) -> ubool:
         if (id(self) == id(o)):
-            return ubool(self._c) # x implies x
+            return ubool(1.0) # x implies x is always True
         
         if not isinstance(o, ubool):
-            from uncertainty.utypes import sbool
+            from uncertainty.sbool import sbool
             if isinstance(o, sbool):
                 return sbool(self).IMPLIES(o)
             else:
@@ -121,7 +126,7 @@ class ubool:
 
     def XOR(self, o: ubool) -> ubool:
         if not isinstance(o, ubool):
-            from uncertainty.utypes import sbool
+            from uncertainty.sbool import sbool
             if isinstance(o, sbool):
                 return sbool(self).XOR(o)
             else:
@@ -131,7 +136,7 @@ class ubool:
 
     def XOR2(self, o: ubool) -> ubool:
         if not isinstance(o, ubool):
-            from uncertainty.utypes import sbool
+            from uncertainty.sbool import sbool
             if isinstance(o, sbool):
                 return sbool(self).XOR(o)
             else:
@@ -149,9 +154,14 @@ class ubool:
         return self.XOR(o).NOT()
     
     def EQUIVALENT2(self, o: ubool) -> ubool:
+        if not isinstance(o, ubool):
+            from uncertainty.sbool import sbool
+            if isinstance(o, sbool):
+                return sbool(self).IMPLIES(o).AND(o.IMPLIES(sbool(self)))
+            o = ubool(o)
         return self.IMPLIES(o).AND(o.IMPLIES(self))
 
-    def EQUALS(self, o: ubool) -> ubool:
+    def EQUALS(self, o: ubool) -> bool:
         if id(self) == id(o):
             return True
         if o is None or self.__class__ != o.__class__:
@@ -159,19 +169,21 @@ class ubool:
 
         return abs(o.confidence - self.confidence) < 0.001
     
-    def equals(self, o: ubool) -> ubool:
+    def equals(self, o: ubool) -> bool:
         return self.EQUALS(o)
 
-    def __eq__(self, other) -> ubool:
+    def __eq__(self, other) -> bool:
         return self.EQUALS(other)
+
+    __hash__ = None
     
-    def DISTINCT(self, o: ubool) -> ubool: 
+    def DISTINCT(self, o: ubool) -> bool: 
         return not self.EQUALS(o)
     
-    def distinct(self, o: ubool) -> ubool: 
+    def distinct(self, o: ubool) -> bool: 
         return self.DISTINCT(o)
     
-    def __ne__(self, other) -> ubool:
+    def __ne__(self, other) -> bool:
         return self.DISTINCT(other)
 
     ''' Comparison operations '''

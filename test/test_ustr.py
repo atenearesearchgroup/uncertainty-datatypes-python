@@ -116,7 +116,7 @@ class ustrTest(unittest.TestCase):
         t(int(ustr('-52', 0.8)), -52)
         t(int(ustr(-52, 0.8)), -52)
 
-    def test_toint(self):
+    def test_touint(self):
         ''' touint '''
         t(ustr('2', 0.8).touint(), uint(2, 0.8))
         t(ustr(2, 0.8).touint(), uint(2, 0.8))
@@ -169,7 +169,7 @@ class ustrTest(unittest.TestCase):
         lts(ustr('T', 0.8), ustr('True', 0.8), ubool(0.640))
         lts(ustr('True', 0.8), ustr('T', 0.8), ubool(0.360))
 
-    def test_lt(self):
+    def test_le(self):
         ''' le <= '''
         les(ustr('T', 0.8), ustr('True', 0.8), ubool(0.640))
         les(ustr('True', 0.8), ustr('T', 0.8), ubool(0.360))
@@ -193,6 +193,29 @@ class ustrTest(unittest.TestCase):
         ''' ne != '''
         nes(ustr('True', 0.8), ustr('True', 0.8), ubool(0.360))
         nes(ustr('False', 0.8), ustr('True', 0.8), ubool(0.640))
+
+    def test_regressions(self):
+        ''' regressions: __bool__, uEqualsIgnoreCase, at bounds, non-str init, uSubstring step '''
+        self.assertTrue(bool(ustr('hello', 0.8)))
+        self.assertFalse(bool(ustr('', 0.8)))
+        self.assertEqual(ustr('Hello', 0.8).uEqualsIgnoreCase(ustr('hello', 0.8)), ubool(0.64))
+        with self.assertRaises(IndexError):
+            self.ustr1.at(len(self.ustr1))
+        with self.assertRaises(ValueError):
+            ustr('bad', 1.5)
+        u_num = ustr(123, 0.9)
+        self.assertEqual(len(u_num), 3)
+        self.assertEqual(str(u_num), 'ustr(123, 0.900)')
+        sub_step = ustr('0123456789', 0.8).uSubstring(0, 10, 2)
+        self.assertEqual(sub_step.string, '02468')
+        self.assertAlmostEqual(sub_step.confidence, 0.8 + (0.999 - 0.8) / (10 / (10 - 5)), places=5)
+        # empty string / full slice / str comparisons
+        self.assertEqual((ustr('', 0.9) + ustr('', 0.9)).string, '')
+        self.assertEqual(ustr('abc', 0.8)[:].confidence, 0.8)
+        self.assertEqual(ustr('', 0.8).uFirstLower().string, '')
+        t(ustr('abc', 0.9) == 'abc', ubool(0.9))
+        t(ustr('abc', 0.9) == None, ubool(0.0))
+        t(ustr('a', 0.9) < 'b', ubool(0.9))
 
 if __name__ == '__main__':
     unittest.main()

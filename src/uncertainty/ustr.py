@@ -2,8 +2,7 @@ from __future__ import annotations
 
 import math
 
-from uncertainty.utypes import uint
-from uncertainty.utypes import ufloat
+from uncertainty.unumbers import uint, ufloat
 from uncertainty.ubool import ubool
 
 THRESHOLD = 0.95
@@ -14,15 +13,15 @@ class ustr:
     # str: str 
     # c: float 
 
-    def __init__(self, string: str, c: float|int = 1.0) -> ustr:
+    def __init__(self, string: str, c: float|int = 1.0) -> None:
         if isinstance(string, (str, int, uint, float, ufloat, ubool)):
             if c < 0 or c > 1:
-                raise ValueError('Invalid parameter: c is c < 0 or c > 1. c=' + c)
+                raise ValueError('Invalid parameter: c is c < 0 or c > 1. c=' + str(c))
         else:
             raise ValueError('Invalid parameter: string is not str')
         
-        self._string = string
-        self._c = c
+        self._string = str(string)
+        self._c = float(c)
 
     @property
     def value(self):
@@ -44,10 +43,12 @@ class ustr:
             size = len(self._string)
 
         if conf < 0.0 or conf > 1.0:
-            raise ValueError('Invalid parameter: c is c < 0 or c > 1. conf=' + conf)
+            raise ValueError('Invalid parameter: c is c < 0 or c > 1. conf=' + str(conf))
         return size * (1 - conf)
 
     def __distToConf(self, dist: float, size: int) -> float:
+        if size == 0:
+            return 1.0
         return max(1 - dist / size, 0.0)  
 
     def __str__(self) -> str:
@@ -56,15 +57,16 @@ class ustr:
     def __repr__(self) -> str:
         return self.__str__()
 
+    @staticmethod
     def __levenshteinDist(a: str, b: str) -> int:
         a = a.lower()
         b = b.lower()
         costs : list[int] = [j for j in range(len(b) + 1)]
         
-        for i in range(len(a)):
+        for i in range(1, len(a) + 1):
             costs[0] = i
             nw: int = i - 1
-            for j in range(len(b)):
+            for j in range(1, len(b) + 1):
                 cj: int = min(1 + min(costs[j], costs[j - 1]), nw if a[i - 1] == b[j - 1] else nw + 1)
                 nw = costs[j]
                 costs[j] = cj
@@ -94,10 +96,13 @@ class ustr:
         if upper is None:
             upper = len(self._string)
 
-        newSize: int = abs((abs(upper) - (0 if lower is None else abs(lower))) / 1 if step is None else abs(step))
+        newSize: float = abs(abs(upper) - (0 if lower is None else abs(lower))) / (1 if step is None else abs(step))
         length: int  = len(self._string)
 
-        c = self._c + (0.999 - self._c) / (length / (length - newSize))
+        if length == 0 or newSize >= length:
+            c = self._c
+        else:
+            c = self._c + (0.999 - self._c) / (length / (length - newSize))
 
         return ustr(self._string[lower: upper: step], c)
     
@@ -107,9 +112,13 @@ class ustr:
         elif isinstance(idx, slice):
             return self.uSubstring(idx.start, idx.stop, idx.step)
 
-    def uEquals(self, u: ustr) -> ubool:
+    def uEquals(self, u: ustr|str) -> ubool:
         if id(self) == id(u):
             return ubool(1.0)
+        if isinstance(u, str):
+            u = ustr(u)
+        elif not isinstance(u, ustr):
+            return ubool(0.0)
         
         c = self.calculateConf(u)
         if self._string == u.string:
@@ -123,6 +132,8 @@ class ustr:
     def __eq__(self, r: ustr) -> ubool:
         return self.uEquals(r)
 
+    __hash__ = None
+
     def uDistinct(self, u: ustr) -> ubool:
         return self.uEquals(u).NOT()
     
@@ -133,7 +144,7 @@ class ustr:
         return self.uDistinct(r)
         
     def uEqualsIgnoreCase(self, u: ustr) -> ubool:
-        return self.upper().uEquals(u.upper())
+        return self.uUpper().uEquals(u.uUpper())
     
     def equals(self, other) -> bool:
         if (id(self) == id(other)): 
@@ -144,32 +155,40 @@ class ustr:
             return False
         return self._string == other.string
     
-    def lt(self, u: ustr) -> ubool:
+    def lt(self, u: ustr|str) -> ubool:
+        if isinstance(u, str):
+            u = ustr(u)
         c = self.calculateConf(u)
         return ubool(c if self._string < u.string else 1 - c)
 
-    def __lt__(self, u: ustr) -> ubool:
+    def __lt__(self, u: ustr|str) -> ubool:
         return self.lt(u)
 
-    def gt(self, u: ustr) -> ubool:
+    def gt(self, u: ustr|str) -> ubool:
+        if isinstance(u, str):
+            u = ustr(u)
         c = self.calculateConf(u)
         return ubool(c if self._string > u.string else 1 - c)
 
-    def __gt__(self, u: ustr) -> ubool:
+    def __gt__(self, u: ustr|str) -> ubool:
         return self.gt(u)
 
-    def le(self, u: ustr) -> ubool:
+    def le(self, u: ustr|str) -> ubool:
+        if isinstance(u, str):
+            u = ustr(u)
         c = self.calculateConf(u)
         return ubool(c if self._string <= u.string else 1 - c)
 
-    def __le__(self, u: ustr) -> ubool:
+    def __le__(self, u: ustr|str) -> ubool:
         return self.le(u)
 
-    def ge(self, u: ustr) -> ubool:
+    def ge(self, u: ustr|str) -> ubool:
+        if isinstance(u, str):
+            u = ustr(u)
         c = self.calculateConf(u)
         return ubool(c if self._string >= u.string else 1 - c)
 
-    def __ge__(self, u: ustr) -> ubool:
+    def __ge__(self, u: ustr|str) -> ubool:
         return self.ge(u)
     
     def __len__(self) -> int:
@@ -188,14 +207,16 @@ class ustr:
         return ustr(self._string.capitalize(), self._c)
 
     def uFirstLower(self) -> ustr:
+        if not self._string:
+            return ustr('', self._c)
         return ustr(self._string[0].lower() + self._string[1:], self._c)
 
-    def index(self, s: str) -> uint:
+    def index(self, s: str) -> int:
         return self._string.index(s)
     
     def at(self, idx: int) -> str:
-        if idx < 0 or idx > len(self._string):
-            raise IndexError('idx = ' + idx)
+        if idx < 0 or idx >= len(self._string):
+            raise IndexError('idx = ' + str(idx))
         return self._string[idx: idx + 1]
     
     ''' Conversion operations '''
@@ -205,10 +226,10 @@ class ustr:
     def tofloat(self) -> float:
         return float(self._string)
     
-    def __float__(self) -> int:
+    def __float__(self) -> float:
         return self.tofloat()
     
-    def toufloat(self) -> float:
+    def toufloat(self) -> ufloat:
         return ufloat(float(self._string), self._c)
 
     def toint(self) -> int:
@@ -217,7 +238,7 @@ class ustr:
     def __int__(self) -> int:
         return self.toint()
     
-    def touint(self) -> float:
+    def touint(self) -> uint:
         return uint(int(self._string), self._c)
 
     def tobool(self) -> bool:
@@ -226,8 +247,8 @@ class ustr:
     
         raise ValueError('String is not True/False. string=' + str(self._string))
     
-    def __bool__(self) -> int:
-        return self.toint()
+    def __bool__(self) -> bool:
+        return bool(self._string)
 
     def toubool(self) -> ubool:
         rTrue: ubool = self.uLower().uEquals(ustr('true', 1.0))

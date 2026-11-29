@@ -6,7 +6,7 @@ from enum import Enum
 from functools import reduce
 from collections.abc import Iterable
 
-from uncertainty.utypes import ubool
+from uncertainty.ubool import ubool
 
 class Domain(Enum): 
     NIL = 1; TRUE = 2; FALSE = 3; DOMAIN = 4
@@ -61,7 +61,7 @@ class sbool:
     #relative_weight For fusion operations
 
     def __init__(self, b: bool|ubool|float|str = 1.0, d: float|str = 0.0, u: float|str = 0.0, 
-                 a: float|str = 1.0, relative_weight: float|str = 1.0) -> sbool:
+                 a: float|str = 1.0, relative_weight: float|str = 1.0) -> None:
         if isinstance(b, bool):
             self._createFromBool(b, relative_weight)
         elif isinstance(b, ubool):
@@ -99,18 +99,23 @@ class sbool:
         return float(round(value * 1000000.0) / 1000000.0)
 
     def _createFromFloats(self, b: float|str = 1.0, d: float|str = 0.0, u: float|str = 0.0, 
-                 a: float|str = 1.0, relative_weight: float|str = 1.0) -> sbool:
+                 a: float|str = 1.0, relative_weight: float|str = 1.0) -> None:
+        b = float(b)
+        d = float(d)
+        u = float(u)
+        a = float(a)
+        relative_weight = float(relative_weight)
         if abs(b + d + u - 1.0) > 0.001 or b < 0.0 or \
             d < 0.0 or u < 0.0 or a < 0.0 or b > 1.0 or \
             d > 1.0 or u > 1.0 or a > 1.0:
             raise ValueError('sbool constructor with relative weight: Invalid parameters. b: ' + str(b) + \
                              ' ,d: ' + str(d) + ' ,u: ' + str(u) + ' ,a: ' + str(a))
 
-        self._b = self.adjust(float(b))
-        self._d = self.adjust(float(d))
-        self._u = self.adjust(float(u))
-        self._a = self.adjust(float(a))
-        self._relative_weight = float(self.adjust(relative_weight))
+        self._b = self.adjust(b)
+        self._d = self.adjust(d)
+        self._u = self.adjust(u)
+        self._a = self.adjust(a)
+        self._relative_weight = self.adjust(relative_weight)
 
     def _createFromBool(self, b: bool, relative_weight: float):
         if b: self._b = 1.0; self._d = 0.0; self._u = 0.0; self._a = 1.0 # Dogmatic True
@@ -129,8 +134,10 @@ class sbool:
         self._d = o._d
         self._u = o._u
         self._a = o._a
+        self._relative_weight = o._relative_weight
 
     ''' Dogmatic opinions are opinions with complete certainty (i.e., uncertainty = 0). '''
+    @staticmethod
     def createDogmaticOpinion(projection: float, base_rate: float) -> sbool:
         if projection < 0.0 or projection > 1.0 or base_rate < 0.0 or base_rate > 1.0:
             raise ValueError('Create Dogmatic Opinion: Projections and baseRates should be between 0 and 1')
@@ -138,15 +145,18 @@ class sbool:
         return sbool(projection, 1.0 - projection, 0.0, base_rate)
     
     ''' Vacuous opinions have an uncertainty of 1. '''
+    @staticmethod
     def createVacuousOpinion(projection: float) -> sbool:
         if projection < 0.0 or projection > 1.0:
-            raise ValueError('CreateVacuousOpinion: Projection must be between 0 and 1. p=' + projection)
+            raise ValueError('CreateVacuousOpinion: Projection must be between 0 and 1. p=' + str(projection))
         return sbool(0.0, 0.0, 1.0, projection)	
     
     def getRelativeWeight(self, opinion: sbool = None) -> float:
         if opinion is None:
             return self._relative_weight if self.isDogmatic() else 0.0
         else:
+            if opinion.relative_weight == 0.0:
+                return 0.0
             return self.adjust(self._relative_weight / opinion.relative_weight)
 
     '''  Auxiliary operationn '''
@@ -195,8 +205,6 @@ class sbool:
         return self.uncertaintyMaximized()
 
     def certainty(self) -> float:
-        if self._u == 0.0:
-            return 0.0
         return 1.0 - self._u
     
     '''
@@ -211,7 +219,7 @@ class sbool:
        transferred to the degree of disbelief.
     '''
     def applyOn(self, x: ubool) -> sbool:
-        base_rate: float = x.c
+        base_rate: float = x.confidence
         if base_rate < 0.0 or base_rate > 1.0:
             raise ValueError('applyOn(): base_rate must be between 0 and 1')
         
@@ -290,11 +298,11 @@ class sbool:
     def IMPLIES(self, s: sbool) -> sbool:
         return self.NOT().OR(s) # self is to be consistent with ubool, because in Subjective Logic self is not the case...
     
-    def __rshift__(self, other) -> ubool:
+    def __rshift__(self, other) -> sbool:
         return self.IMPLIES(other)
 
-    def __rrshift__(self, left) -> ubool:
-        return ubool(left).IMPLIES(self)
+    def __rrshift__(self, left) -> sbool:
+        return sbool(left).IMPLIES(self)
     
     def EQUIVALENT(self, s: sbool) -> sbool:
         # return self.IMPLIES(b).and(b.IMPLIES(self))
@@ -353,46 +361,54 @@ class sbool:
         if (yGivenX._b>yGivenNotX._b)and(yGivenX._d<=yGivenNotX._d) and \
                 (pyxhat <= (yGivenNotX._b+y._a*(1.0-yGivenNotX._b-yGivenX._d))) and \
                 (px<=self._a):
-            K=(self._a*self._u*(bIy-yGivenNotX._b))/((self._b+self._a*self._u)*y._a)
+            denom = (self._b+self._a*self._u)*y._a
+            K = (self._a*self._u*(bIy-yGivenNotX._b))/denom if denom != 0.0 else 0.0
         # case II.A.2
         if (yGivenX._b>yGivenNotX._b)and(yGivenX._d<=yGivenNotX._d) and \
                 (pyxhat <= (yGivenNotX._b+y._a*(1.0-yGivenNotX._b-yGivenX._d))) and \
                 (px>self._a):
-            K=(self._a*self._u*(dIy-yGivenX._d)*(yGivenX._b-yGivenNotX._b))/((self._d+(1.0-self._a)*self._u)*y._a*(yGivenNotX._d-yGivenX._d))
+            denom = (self._d+(1.0-self._a)*self._u)*y._a*(yGivenNotX._d-yGivenX._d)
+            K = (self._a*self._u*(dIy-yGivenX._d)*(yGivenX._b-yGivenNotX._b))/denom if denom != 0.0 else 0.0
         # case II.B.1
         if (yGivenX._b>yGivenNotX._b)and(yGivenX._d<=yGivenNotX._d) and \
                 (pyxhat > (yGivenNotX._b+y._a*(1.0-yGivenNotX._b-yGivenX._d))) and \
                 (px<=self._a):
-            K=((1.0-self._a)*self._u*(bIy-yGivenNotX._b)*(yGivenNotX._d-yGivenX._d))/((self._b+self._a*self._u)*(1.0-y._a)*(yGivenX._b-yGivenNotX._b))
+            denom = (self._b+self._a*self._u)*(1.0-y._a)*(yGivenX._b-yGivenNotX._b)
+            K = ((1.0-self._a)*self._u*(bIy-yGivenNotX._b)*(yGivenNotX._d-yGivenX._d))/denom if denom != 0.0 else 0.0
         # case II.B.2
         if (yGivenX._b>yGivenNotX._b)and(yGivenX._d<=yGivenNotX._d) and \
                 (pyxhat > (yGivenNotX._b+y._a*(1.0-yGivenNotX._b-yGivenX._d))) and \
                 (px>self._a):
-            K=((1.0-self._a)*self._u*(dIy-yGivenX._d))/((self._d+(1.0-self._a)*self._u)*(1.0-y._a))
+            denom = (self._d+(1.0-self._a)*self._u)*(1.0-y._a)
+            K = ((1.0-self._a)*self._u*(dIy-yGivenX._d))/denom if denom != 0.0 else 0.0
 
         # case III.A.1
         if (yGivenX._b<=yGivenNotX._b)and(yGivenX._d>yGivenNotX._d) and \
-                (pyxhat <= (yGivenX._b+y._a*(1.0-yGivenNotX._b-yGivenX._d))) and \
+                (pyxhat <= (yGivenX._b+y._a*(1.0-yGivenX._b-yGivenNotX._d))) and \
                 (px<=self._a):
-            K=((1.0-self._a)*self._u*(dIy-yGivenNotX._d)*(yGivenNotX._b-yGivenX._b))/((self._b+self._a*self._u)*y._a*(yGivenX._d-yGivenNotX._d))
+            denom = (self._b+self._a*self._u)*y._a*(yGivenX._d-yGivenNotX._d)
+            K = ((1.0-self._a)*self._u*(dIy-yGivenNotX._d)*(yGivenNotX._b-yGivenX._b))/denom if denom != 0.0 else 0.0
         
         # case III.A.2
         if (yGivenX._b<=yGivenNotX._b)and(yGivenX._d>yGivenNotX._d) and \
                 (pyxhat <= (yGivenX._b+y._a*(1.0-yGivenX._b-yGivenNotX._d))) and \
                 (px>self._a):
-            K=((1.0-self._a)*self._u*(bIy-yGivenX._d))/((self._d+(1.0-self._a)*self._u)*y._a)
+            denom = (self._d+(1.0-self._a)*self._u)*y._a
+            K = ((1.0-self._a)*self._u*(bIy-yGivenX._b))/denom if denom != 0.0 else 0.0
 
         # case III.B.1
         if (yGivenX._b<=yGivenNotX._b)and(yGivenX._d>yGivenNotX._d) and \
                 (pyxhat > (yGivenX._b+y._a*(1.0-yGivenX._b-yGivenNotX._d))) and \
                 (px<=self._a):
-            K=(self._a*self._u*(dIy-yGivenNotX._b))/((self._b+self._a*self._u)*(1.0-y._a))
+            denom = (self._b+self._a*self._u)*(1.0-y._a)
+            K = (self._a*self._u*(dIy-yGivenNotX._d))/denom if denom != 0.0 else 0.0
 
         # case III.B.2
         if (yGivenX._b<=yGivenNotX._b)and(yGivenX._d>yGivenNotX._d) and \
                 (pyxhat > (yGivenX._b+y._a*(1.0-yGivenX._b-yGivenNotX._d))) and \
                 (px>self._a):
-            K=(self._a*self._u*(bIy-yGivenX._b)*(yGivenX._d-yGivenNotX._d))/((self._d+(1.0-self._a)*self._u)*(1.0-y._a)*(yGivenNotX._b-yGivenX._b))
+            denom = (self._d+(1.0-self._a)*self._u)*(1.0-y._a)*(yGivenNotX._b-yGivenX._b)
+            K = (self._a*self._u*(bIy-yGivenX._b)*(yGivenX._d-yGivenNotX._d))/denom if denom != 0.0 else 0.0
         
         y._b = self.adjust(bIy - y._a*K)
         y._d = self.adjust(dIy - (1.0-y._a)*K)
@@ -408,17 +424,25 @@ class sbool:
         return a sbool that represents the union of the two opinions (self + s).
     '''
     def union(self, s: sbool) -> sbool:
-        if s is None or self._a + s._a >1.0 or self._b+s._b > 1.0:
+        if s is None:
             raise ValueError('union: invalid argument')
 
         if not isinstance(s, sbool):
             s = sbool(s)
 
+        if self._a + s._a > 1.0 or self._b + s._b > 1.0:
+            raise ValueError('union: invalid argument')
+
+        a_sum = self._a + s._a
+        b_res = self._b + s._b
+        u_res = (self._a * self._u + s._a * s._u) / a_sum if a_sum != 0.0 else 0.0
+        d_res = (self._a * (self._d - s._b) + s._a * (s._d - self._b)) / a_sum if a_sum != 0.0 else 1.0 - b_res - u_res
+
         return sbool(
-            self._b + s._b, 
-            (self._a * (self._d - s._b) + s._a * (s._d - self._b)) / (self._a + s._a),
-            self._a * self._u + s._a * s._u,
-            self._a + s._a, 
+            b_res, 
+            d_res,
+            u_res,
+            a_sum, 
             self.getRelativeWeight() + s.getRelativeWeight()
         )
     
@@ -427,8 +451,9 @@ class sbool:
         Note that the weighted union of two operations is different from their union. 
         return a sbool that represents the weigthed union, assuming the same weight for all opinions.
     '''    
+    @staticmethod
     def weightedUnion(opinions: Iterable[sbool]) -> sbool:
-        if None in opinions or len(opinions) < 2:
+        if opinions is None or None in opinions or len(opinions) < 2:
             raise ValueError('weightedUnion: Cannot make the union of None opinions, or only one opinion was passed')
         b: float = 0.0
         a: float = 0.0
@@ -439,7 +464,8 @@ class sbool:
             a+=so._a
             u+=so._a*so._u
         
-        return sbool(b/n, 1-b/n-u/a, u/a, a/n)
+        u_res = u / a if a != 0.0 else sum(so._u for so in opinions) / n
+        return sbool(b/n, 1-b/n-u_res, u_res, a/n)
     
  
     ''' Binary ver ''' 
@@ -458,8 +484,9 @@ class sbool:
         average base rate (see Josang's book). The neutral element is the vacuous opinion.
         return a sbool that represents the fused evidence.
     '''
+    @staticmethod
     def cbFusion(opinions: Iterable[sbool]) -> sbool:
-        if None in opinions or len(opinions) < 2:
+        if opinions is None or None in opinions or len(opinions) < 2:
             raise ValueError('BCF: Cannot fuse None opinions, or only one opinion was passed')
         bcf: sbool = None
         
@@ -476,8 +503,9 @@ class sbool:
         the lowest probability of being True, meaning the lowest projected probability P(X=x).
         return a sbool that represents the fused evidence.
     '''
+    @staticmethod
     def minimumFusion(opinions: Iterable[sbool]) -> sbool:
-        if None in opinions or len(opinions) < 2:
+        if opinions is None or None in opinions or len(opinions) < 2:
             raise ValueError('MBF: Cannot fuse None opinions, or only one opinion was passed')
 
         min: sbool = None
@@ -497,8 +525,9 @@ class sbool:
         return a sbool that represents the fused evidence.
     '''
 
+    @staticmethod
     def majorityFusion(opinions: Iterable[sbool]) -> sbool:
-        if None in opinions or len(opinions) < 2:
+        if opinions is None or None in opinions or len(opinions) < 2:
             raise ValueError('MajBF: Cannot fuse None opinions, or only one opinion was passed')
         pos: int = 0
         neg: int = 0
@@ -517,6 +546,7 @@ class sbool:
     ''' This method implements AVERAGE fusion.
         return a sbool that represents the fused evidence.
     '''
+    @staticmethod
     def averagingFusion(opinions: Iterable[sbool]) -> sbool:
        
         #implemented using equation (32) of https:#folk.uio.no/josang/papers/JWZ2017-FUSION.pdf 
@@ -558,6 +588,7 @@ class sbool:
             oDisbelief = 1.0 - oBelief - oUncertainty
             return sbool(oBelief, oDisbelief, oUncertainty, oAtomicity)
 
+    @staticmethod
     def productOfUncertainties(opinions: Iterable[sbool]) -> float:
         return reduce(lambda acc, u : acc * u, map(lambda x : x.uncertainty, opinions), 1.0)
 
@@ -571,13 +602,14 @@ class sbool:
      
        return a sbool that represents the fused evidence based on evidence accumulation.
     '''
+    @staticmethod
     def aleatoryCumulativeFusion(opinions: Iterable[sbool]) -> sbool:
         #handle edge cases
         if opinions is None or None in opinions or not opinions:
             raise ValueError('aCBF: Cannot average None opinions')
 
         if len(opinions) == 1:
-            return opinions.iterator().next().copy()
+            return next(iter(opinions)).copy()
         
         #fusion as defined by Josang
         resultBelief: float; resultDisbelief: float; resultUncertainty: float; resultRelativeWeight: float = 0.0; resultAtomicity: float = -1.0
@@ -640,13 +672,14 @@ class sbool:
         (in the statistical sense) evidence (in self case, knowledge).
         return a sbool that represents the fused evidence based on evidence accumulation.
     '''
+    @staticmethod
     def epistemicCumulativeFusion(opinions: Iterable[sbool]) -> sbool:
         #handle edge cases
         if opinions is None or None in opinions or not opinions:
             raise ValueError('eCBF: Cannot average None opinions')
 
         if len(opinions) == 1:
-            return opinions.iterator().next().copy()
+            return next(iter(opinions)).copy()
 
         #fusion as defined by Josang
         resultBelief: float; resultDisbelief: float; resultUncertainty: float; resultRelativeWeight: float = 0.0; resultAtomicity: float = -1.0
@@ -710,6 +743,7 @@ class sbool:
         
         return a SubjectiveOpinion that represents the fused evidence based on confidence-weighted averaging of evidence.
     '''
+    @staticmethod
     def weightedFusion(opinions: Iterable[sbool]) -> sbool:
         if opinions is None or None in opinions or not opinions:
             raise ValueError('WBF: Cannot average None opinions')
@@ -762,14 +796,7 @@ class sbool:
             resultUncertainty = 1.0
 
             #all confidences are zero, so the weight for each opinion is the same -> use a plain average for the resultAtomicity
-            resultAtomicity: float = 0.0
-            first: bool = True
-            for o in opinions:
-                if first:
-                    resultAtomicity = resultAtomicity + o.base_rate
-                    first = False
-                
-            resultAtomicity = resultAtomicity / float(len(opinions))
+            resultAtomicity = math.fsum(o.base_rate for o in opinions) / float(len(opinions))
 
         else:
             #Case 2 -- dogmatic opinions are involved
@@ -795,6 +822,7 @@ class sbool:
     
         return a sbool that represents the fused evidence.
     '''
+    @staticmethod
     def ccFusion(opinions: Iterable[sbool]) -> sbool:
         if opinions is None or None in opinions or len(opinions) < 2:
             raise ValueError('CCF: Cannot fuse None opinions, or only one opinion was passed')
@@ -965,7 +993,8 @@ class sbool:
 
         return sbool(fusedBelief, fusedDisbelief, fusedUncertainty, base_rate)
 
-    def tabulateOptions(size: int) -> set[Domain]:
+    @staticmethod
+    def tabulateOptions(size: int) -> list[list[Domain]]:
         result = []
 
         if size == 1:
@@ -1020,11 +1049,19 @@ class sbool:
    
     ''' DISCOUNTING OPERATIONS '''
    
-    def discount(self, x):
+    def discount(self, x: sbool|Iterable[sbool]) -> sbool:
         if isinstance(x, sbool):
             return self.discount_sbool(x)
-        elif isinstance(x, list):
+        elif isinstance(x, Iterable):
             return self.discount_list(x)
+        raise ValueError('Discounting operator parameter must be an sbool or an iterable of sbool')
+
+    def discountB(self, x: sbool|Iterable[sbool]) -> sbool:
+        if isinstance(x, sbool):
+            return self.discountB_sbool(x)
+        elif isinstance(x, Iterable):
+            return self.discountB_list(x)
+        raise ValueError('Discounting operator parameter must be an sbool or an iterable of sbool')
 
     ''' Binary versions '''
     '''
@@ -1068,7 +1105,7 @@ class sbool:
     
         return a sbool that represents the opinion of A about X, [A:X]=[AB]x[B:X]
     '''
-    def discountB(self, atrustOnB: sbool) -> sbool:
+    def discountB_sbool(self, atrustOnB: sbool) -> sbool:
         if atrustOnB is None:
             raise ValueError('Discountion operator parameter cannot be None')
 
@@ -1128,7 +1165,7 @@ class sbool:
         return a sbool that represents the resulting opinion of A1 on X. 
         [A1:X]=[A1A2...An]x[An:X]
     '''
-    def discountB(self, agentsTrusts: Iterable[sbool]) -> sbool:
+    def discountB_list(self, agentsTrusts: Iterable[sbool]) -> sbool:
         if agentsTrusts is None:
             raise ValueError('Discountion operator parameter cannot be None')
         
@@ -1156,16 +1193,16 @@ class sbool:
     def equals(self, o: sbool) -> bool:
         return self.EQUALS(o)
 
-    def __eq__(self, other) -> ubool:
+    def __eq__(self, other) -> bool:
         return self.EQUALS(other)
 
     def DISTINCT(self, b: sbool) -> bool:
         return not self.EQUALS(b)
 
     def distinct(self, b: sbool) -> bool:
-        return not self.DISTINCT(b)
+        return self.DISTINCT(b)
     
-    def __ne__(self, other) -> ubool:
+    def __ne__(self, other) -> bool:
         return self.DISTINCT(other)
 
     def min(self, opinion: sbool) -> sbool: # minimum based on projections
@@ -1174,11 +1211,7 @@ class sbool:
     def max(self, opinion: sbool) -> sbool: # maximum based on projections
         return self if self.projection() >= opinion.projection() else opinion
 
-    def __hash__(self) -> int:
-        return round(float(self._b*100)) \
-                + 10 * round(float(self._d * 100)) \
-                + 100 * round(float(self._u*100)) \
-                + 1000 * round(float(self._a*100))
+    __hash__ = None
 
     '''Conversions'''
     def __str__(self) -> str:

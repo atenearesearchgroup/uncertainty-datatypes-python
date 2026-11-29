@@ -366,6 +366,51 @@ class sboolTest(unittest.TestCase):
         t(sbool.aleatoryCumulativeFusion([r, g]), sbool(0.800, 0.000, 0.200, 0.800))
         t(sbool.epistemicCumulativeFusion([r, g]), sbool(0.800, 0.000, 0.200, 0.800))
 
+    def test_regressions(self):
+        ''' regressions: copy ctor, applyOn, certainty, distinct, discountB, single-item fusion, vacuous weightedFusion '''
+        copied = sbool(self.x)
+        self.assertEqual(copied.copy(), self.x)
+        self.assertEqual(sbool(1.0, 0.0, 0.0, 0.5).certainty(), 1.0)
+        self.assertEqual(sbool(0.0, 0.0, 1.0, 0.5).certainty(), 0.0)
+        self.assertFalse(self.x.distinct(self.x))
+        self.assertTrue(self.x.distinct(self.y))
+        self.assertTrue(is_utype(self.x))
+        # applyOn with ubool
+        applied = self.x.applyOn(ubool(0.25))
+        self.assertAlmostEqual(applied.base_rate, 0.25, places=5)
+        # createVacuousOpinion error formatting
+        with self.assertRaises(ValueError):
+            sbool.createVacuousOpinion(1.5)
+        # single-item cumulative fusions
+        t(sbool.aleatoryCumulativeFusion([self.x]), self.x)
+        t(sbool.epistemicCumulativeFusion([self.x]), self.x)
+        # weightedFusion with all vacuous opinions averages base rates
+        v1 = sbool(0.0, 0.0, 1.0, 0.2)
+        v2 = sbool(0.0, 0.0, 1.0, 0.8)
+        t(sbool.weightedFusion([v1, v2]), sbool(0.0, 0.0, 1.0, 0.5))
+        # discountB for single sbool and list of sbool
+        bonx = sbool(0.8, 0.1, 0.1, 0.5)
+        aonb = sbool(0.5, 0.2, 0.3, 0.5)
+        t(bonx.discountB(aonb), sbool(0.4, 0.05, 0.55, 0.5))
+        t(bonx.discountB([aonb]), sbool(0.4, 0.05, 0.55, 0.5))
+        # __rrshift__ and IMPLIES with bool on left
+        t(True >> self.x, self.x)
+        t(True |IMPLIES| self.x, self.x)
+        # string params in constructor
+        t(sbool('0.7', '0.1', '0.2', '0.5', '1.0'), self.x)
+        # union with non-sbool and zero base rates
+        u_res = sbool(0.2, 0.6, 0.2, 0.3).union(ubool(0.4))
+        self.assertAlmostEqual(u_res.base_rate, 0.7, places=5)
+        u_zero = sbool(0.0, 0.5, 0.5, 0.0).union(sbool(0.0, 0.5, 0.5, 0.0))
+        self.assertEqual(u_zero.base_rate, 0.0)
+        # weightedUnion with zero base rates & None checks
+        wu_zero = sbool.weightedUnion([sbool(0.0, 0.5, 0.5, 0.0), sbool(0.0, 0.5, 0.5, 0.0)])
+        self.assertEqual(wu_zero.base_rate, 0.0)
+        with self.assertRaises(ValueError):
+            sbool.cbFusion(None)
+        # getRelativeWeight with non-dogmatic opinion does not divide by zero
+        self.assertEqual(self.x.getRelativeWeight(self.y), 0.0)
+
 def uncertainty_maximized(x: sbool):
     t(x.uncertaintyMaximized().projection(), x.projection())
     t(x.uncertaintyMaximized().isMaximizedUncertainty(), True)
