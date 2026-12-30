@@ -1143,13 +1143,13 @@ ufloat(-9, 9) / ufloat(-9, 0)
 ->ufloat(1.0, 1.0)
 
 ufloat(-2, 3) / ufloat(-2, 4)
-->ufloat(1.0, 2.9154759474)
+->ufloat(1.0, 2.5)
 
 ufloat(-6, 2) / ufloat(5, 0)
 ->ufloat(-1.2, 0.4)
 
 ufloat(-2, 3) / ufloat(2, 4)
-->ufloat(-1.0, 2.9154759474)
+->ufloat(-1.0, 2.5)
 
 ufloat(0, 0) / ufloat(6, 0)
 ->ufloat(0.0, 0.0)
@@ -1161,7 +1161,7 @@ ufloat(0, 4) / ufloat(1, 0)
 ->ufloat(0.0, 4.0)
 
 ufloat(0, 4) / ufloat(2, 3)
-->ufloat(0.0, 2.8284271247)
+->ufloat(0.0, 2.0)
 
 ufloat(9, 0) / ufloat(9, 0)
 ->ufloat(1.0, 0.0)
@@ -1179,13 +1179,13 @@ ufloat(9, 5) / ufloat(9, 0)
 ->ufloat(1.0, 0.5555555556)
 
 ufloat(2, 3) / ufloat(2, 4)
-->ufloat(1.0, 2.9154759474)
+->ufloat(1.0, 2.5)
 
 ufloat(6, 1) / ufloat(4, 0)
 ->ufloat(1.5, 0.25)
 
 ufloat(2, 3) / ufloat(5, 4)
-->ufloat(0.4, 1.379275172)
+->ufloat(0.4, 0.68)
 
 
 

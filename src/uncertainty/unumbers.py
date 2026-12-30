@@ -117,7 +117,7 @@ class uint:
         
         # both variables have associated uncertainty
         a: float = self._x / r.value		
-        c: float = abs(((self._u**2) / r.value))
+        c: float = (self._u**2) / (r.value**2)
         d: float = (self._x**2 * r.uncertainty**2) / (r.value**4)
         e: float = abs((self._x * covariance)/(r.value**3))
         
@@ -412,7 +412,7 @@ class ufloat:
         # both variables have associated uncertainty	
         
         a: float = self._x / r.value
-        c: float = (self._u**2) / abs(r.value)
+        c: float = (self._u**2) / (r.value**2)
         d: float = (self._x**2 * r.uncertainty**2) / (r.value**4)
         if covariance == 0.0:	
             return a, math.sqrt(c + d)

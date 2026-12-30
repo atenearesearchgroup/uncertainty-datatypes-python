@@ -165,24 +165,33 @@ class uintTest(unittest.TestCase):
         muls(self.fa, self.uib, ufloat(-49.440, 98.880))
         muls(self.fb, self.uib, ufloat( 25.120, 50.240))
 
+    def test_div_independent_uncertainties(self):
+        # Both operands have 10% relative uncertainty.
+        for denominator in (5, -5):
+            x = uint(10, 1)
+            y = uint(denominator, 0.5)
+            for result in (x / y, x // y):
+                self.assertEqual(result.value, 10 / denominator)
+                self.assertAlmostEqual(result.uncertainty, 2 * (0.1**2 + 0.1**2)**0.5)
+
     def test_div(self):
         ''' div uint / uint '''
-        divs(self.uia, self.uia, ufloat( 1.000, 1.677))
-        divs(self.uia, self.uib, ufloat(-2.000, 4.528))
-        divs(self.uib, self.uib, ufloat( 1.000, 3.464))
-        divs(self.uib, self.uia, ufloat(-0.500, 2.035))
+        divs(self.uia, self.uia, ufloat( 1.000, 1.061))
+        divs(self.uia, self.uib, ufloat(-2.000, 4.272))
+        divs(self.uib, self.uib, ufloat( 1.000, 2.828))
+        divs(self.uib, self.uia, ufloat(-0.500, 1.068))
         
     def test_div_ufloat(self):
         ''' div uint / ufloat '''
-        divs(self.uia, self.ufa, ufloat( 1.000, 1.677))
-        divs(self.uia, self.ufb, ufloat(-2.000, 4.528))
-        divs(self.uib, self.ufa, ufloat(-0.500, 2.035))
-        divs(self.uib, self.ufb, ufloat( 1.000, 3.464))
+        divs(self.uia, self.ufa, ufloat( 1.000, 1.061))
+        divs(self.uia, self.ufb, ufloat(-2.000, 4.272))
+        divs(self.uib, self.ufa, ufloat(-0.500, 1.068))
+        divs(self.uib, self.ufb, ufloat( 1.000, 2.828))
         ''' div ufloat / uint '''
-        divs(self.ufa, self.uia, ufloat( 1.000, 1.677))
-        divs(self.ufb, self.uia, ufloat(-0.500, 2.035))
-        divs(self.ufa, self.uib, ufloat(-2.000, 4.528))
-        divs(self.ufb, self.uib, ufloat( 1.000, 3.464))
+        divs(self.ufa, self.uia, ufloat( 1.000, 1.061))
+        divs(self.ufb, self.uia, ufloat(-0.500, 1.068))
+        divs(self.ufa, self.uib, ufloat(-2.000, 4.272))
+        divs(self.ufb, self.uib, ufloat( 1.000, 2.828))
 
     def test_div_int(self):
         ''' div uint / int '''
@@ -211,21 +220,21 @@ class uintTest(unittest.TestCase):
     def test_floordiv(self):
         ''' floordiv uint // uint '''
         floordivs(self.uia, self.uia, uint( 1, 0.000))
-        floordivs(self.uia, self.uib, uint(-2, 4.528))
+        floordivs(self.uia, self.uib, uint(-2, 4.272))
         floordivs(self.uib, self.uib, uint( 1, 0.000))
-        floordivs(self.uib, self.uia, uint(-1, 2.035))
+        floordivs(self.uib, self.uia, uint(-1, 1.068))
         
     def test_floordiv_ufloat(self):
         ''' floordiv uint // ufloat '''
-        floordivs(self.uia, self.ufa, ufloat( 1.000, 1.677))
-        floordivs(self.uia, self.ufb, ufloat(-2.000, 4.528))
-        floordivs(self.uib, self.ufa, ufloat(-1.000, 2.035))
-        floordivs(self.uib, self.ufb, ufloat( 1.000, 3.464))
+        floordivs(self.uia, self.ufa, ufloat( 1.000, 1.061))
+        floordivs(self.uia, self.ufb, ufloat(-2.000, 4.272))
+        floordivs(self.uib, self.ufa, ufloat(-1.000, 1.068))
+        floordivs(self.uib, self.ufb, ufloat( 1.000, 2.828))
         ''' floordiv ufloat // uint '''
-        floordivs(self.ufa, self.uia, ufloat( 1.000, 1.677))
-        floordivs(self.ufb, self.uia, ufloat(-1.000, 2.035))
-        floordivs(self.ufa, self.uib, ufloat(-2.000, 4.528))
-        floordivs(self.ufb, self.uib, ufloat( 1.000, 3.464))
+        floordivs(self.ufa, self.uia, ufloat( 1.000, 1.061))
+        floordivs(self.ufb, self.uia, ufloat(-1.000, 1.068))
+        floordivs(self.ufa, self.uib, ufloat(-2.000, 4.272))
+        floordivs(self.ufb, self.uib, ufloat( 1.000, 2.828))
 
     def test_floordiv_int(self):
         ''' floordiv uint // int '''

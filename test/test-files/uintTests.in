@@ -990,13 +990,13 @@ uint(-9, 9) / uint(-9, 0)
 ->ufloat(1.0, 1.0)
 
 uint(-2, 3) / uint(-2, 4)
-->ufloat(1.0, 2.9154759474)
+->ufloat(1.0, 2.5)
 
 uint(-6, 2) / uint(5, 0)
 ->ufloat(-1.2, 0.4)
 
 uint(-2, 3) / uint(2, 4)
-->ufloat(-1.0, 2.9154759474)
+->ufloat(-1.0, 2.5)
 
 uint(0, 0) / uint(6, 0)
 ->ufloat(0.0, 0.0)
@@ -1008,7 +1008,7 @@ uint(0, 4) / uint(1, 0)
 ->ufloat(0.0, 4.0)
 
 uint(0, 4) / uint(2, 3)
-->ufloat(0.0, 2.8284271247)
+->ufloat(0.0, 2.0)
 
 uint(9, 0) / uint(9, 0)
 ->ufloat(1.0, 0.0)
@@ -1026,13 +1026,13 @@ uint(9, 5) / uint(9, 0)
 ->ufloat(1.0, 0.5555555556)
 
 uint(2, 3) / uint(2, 4)
-->ufloat(1.0, 2.9154759474)
+->ufloat(1.0, 2.5)
 
 uint(6, 1) / uint(4, 0)
 ->ufloat(1.5, 0.25)
 
 uint(2, 3) / uint(5, 4)
-->ufloat(0.4, 1.379275172)
+->ufloat(0.4, 0.68)
 
 
 uint(-9, 0) / ufloat(-9, 0)
@@ -1051,13 +1051,13 @@ uint(-9, 9) / ufloat(-9, 0)
 ->ufloat(1.0, 1.0)
 
 uint(-2, 3) / ufloat(-2, 4)
-->ufloat(1.0, 2.9154759474)
+->ufloat(1.0, 2.5)
 
 uint(-6, 2) / ufloat(5, 0)
 ->ufloat(-1.2, 0.4)
 
 uint(-2, 3) / ufloat(2, 4)
-->ufloat(-1.0, 2.9154759474)
+->ufloat(-1.0, 2.5)
 
 uint(0, 0) / ufloat(6, 0)
 ->ufloat(0.0, 0.0)
@@ -1069,7 +1069,7 @@ uint(0, 4) / ufloat(1, 0)
 ->ufloat(0.0, 4.0)
 
 uint(0, 4) / ufloat(2, 3)
-->ufloat(0.0, 2.8284271247)
+->ufloat(0.0, 2.0)
 
 uint(9, 0) / ufloat(9, 0)
 ->ufloat(1.0, 0.0)
@@ -1087,13 +1087,13 @@ uint(9, 5) / ufloat(9, 0)
 ->ufloat(1.0, 0.5555555556)
 
 uint(2, 3) / ufloat(2, 4)
-->ufloat(1.0, 2.9154759474)
+->ufloat(1.0, 2.5)
 
 uint(6, 1) / ufloat(4, 0)
 ->ufloat(1.5, 0.25)
 
 uint(2, 3) / ufloat(5, 4)
-->ufloat(0.4, 1.379275172)
+->ufloat(0.4, 0.68)
 
 
 uint(-3, 0) / -3.0
@@ -1206,13 +1206,13 @@ uint(-9, 9) / uint(-9, 0)
 ->uint(1, 1.0)
 
 uint(-2, 3) / uint(-2, 4)
-->uint(1, 2.9154759474)
+->uint(1, 2.5)
 
 uint(-6, 2) / uint(5, 0)
 ->uint(-1, 0.4)
 
 uint(-2, 3) / uint(2, 4)
-->uint(-1, 2.9154759474)
+->uint(-1, 2.5)
 
 uint(0, 0) / uint(6, 0)
 ->uint(0, 0.0)
@@ -1224,7 +1224,7 @@ uint(0, 4) / uint(1, 0)
 ->uint(0, 4.0)
 
 uint(0, 4) / uint(2, 3)
-->uint(0, 2.8284271247)
+->uint(0, 2.0)
 
 uint(9, 0) / uint(9, 0)
 ->uint(1, 0.0)
@@ -1242,13 +1242,13 @@ uint(9, 5) / uint(9, 0)
 ->uint(1, 0.5555555556)
 
 uint(2, 3) / uint(2, 4)
-->uint(1, 2.9154759474)
+->uint(1, 2.5)
 
 uint(6, 1) / uint(4, 0)
 ->uint(1, 0.25)
 
 uint(2, 3) / uint(5, 4)
-->uint(0, 1.379275172)
+->uint(0, 0.68)
 
 
 uint(-3, 0) / -3
